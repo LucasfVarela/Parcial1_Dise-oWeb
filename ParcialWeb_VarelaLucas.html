@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Simulacro Parcial</title>
+    <link rel='stylesheet' href='https://code.jquery.com/ui/1.11.1/themes/smoothness/jquery-ui.css'>
+    <script src='https://code.jquery.com/jquery-1.12.4.js'></script>
+    <script src='https://code.jquery.com/ui/1.12.1/jquery-ui.js'></script>
+    <script>
+        const url = 'https://68320473c3f2222a8cb132bb.mockapi.io/api/v1/Auto'
+
+        window.onload = function () {
+            getObjects()
+        }
+
+        function loadObjects() {
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest()
+                request.open('GET', url)
+                request.responseType = 'json'
+                request.onload = function () {
+                    if (request.status == 200) {
+                        resolve(request.response)
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: Not Found'))
+                }
+                request.send()
+            })
+        }
+
+        function addObject() {
+            return new Promise (function (resolve, reject) {
+                var request = new XMLHttpRequest()
+                request.open('POST', url)
+                request.setRequestHeader('Content-Type','application/json')
+                var obj = JSON.stringify({
+                    'Marca' : document.getElementById('Marca').value,
+                    'Modelo' : document.getElementById('Modelo').value,
+                    'Motor' : document.getElementById('Motor').value
+                })
+                request.onload = function(){
+                    if (request.status == 201) {
+                        resolve(request.response)
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: Not Found'))
+                }
+                request.send(obj)    
+            })
+        }
+
+        function removeObject(id) {
+            return new Promise(function(resolve,reject){
+                var request = new XMLHttpRequest()
+                request.open('DELETE', url + '/' + id)
+                request.responseType='json'
+                request.onload = function(){
+                    if (request.status==200){
+                        resolve(request.response)
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function(){
+                    reject(Error('Error: Not Found'))
+                }
+                request.send()
+            })
+        }
+
+        function modifyObject(id) {
+            return new Promise (function (resolve, reject) {
+                var request = new XMLHttpRequest()
+                request.open('PUT', url +'/'+ id )
+                request.setRequestHeader('Content-Type','application/json')
+                var obj = JSON.stringify({
+                    'Marca' : document.getElementById('Marca').value,
+                    'Modelo' : document.getElementById('Modelo').value,
+                    'Motor' : document.getElementById('Motor').value
+                })
+                request.onload = function(){
+                    if (request.status == 200) {
+                        resolve(request.response)
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+                request.onerror = function () {
+                    reject(Error('Error: Not Found'))
+                }
+                request.send(obj)    
+            })
+        }
+
+        function newTR(object) {
+            var tbody = document.querySelector('tbody')
+            var tr = document.createElement('tr')
+            tr.innerHTML = `
+                <td>${object.id}</td>
+                <td>${object.Marca}</td>
+                <td>${object.Modelo}</td>
+                <td>${object.Motor}</td>
+                <td><button onclick="editObject('${object.id}')">Editar</button></td>
+                <td><button onclick="deleteObject('${object.id}')">Eliminar</button></td>
+            `
+            tbody.appendChild(tr)
+        }
+
+        function getAutos() {
+            loadObjects().then(response => {
+                var tbody = document.querySelector('tbody')
+                tbody.innerHTML = ''
+                response.forEach(object => {
+                    newTR(object)
+                })
+            }).catch(reason => {
+               alert(reason)
+            })
+        }
+
+        function saveObject() {
+            debugger
+            var id = document.getElementById('id').value
+            if (id) {
+                modifyObject(id).then(() => {
+                    getAutos()
+                    clearForm()
+                }).catch(reason => {
+                   alert(reason)
+                })
+            } else {
+                addObject().then(() => {
+                    getAutos()
+                    clearForm()
+                }).catch(reason => {
+                    alert(reason)
+                })
+            }
+        }
+
+        function deleteObject(id) {
+            if (confirm('Desea eliminar este auto?')) {
+                removeObject(id).then(() => {
+                    getAutos()
+                }).catch(reason => {
+                   alert(reason)
+                })
+            }
+        }
+
+        function editObject(id) {
+            loadObjects().then(response => {
+                var object = response.find(o => o.id == id)
+                if (object) {
+                    document.getElementById('id').value = object.id
+                    document.getElementById('Marca').value = object.Marca
+                    document.getElementById('Modelo').value = object.Modelo
+                    document.getElementById('Motor').value = object.Motor
+                }
+            }).catch(reason => {
+               alert(reason)
+            })
+        }
+
+        function clearForm() {
+            document.getElementById('id').value = ''
+            document.getElementById('Marca').value = ''
+            document.getElementById('Modelo').value = ''
+            document.getElementById('Motor').value = ''
+        }
+
+        function updateObject() {
+            getObjects()
+        }
+    </script>
+</head>
+
+<body>
+    <div>
+        <input type="hidden" id="id">
+        <label>Marca: <input type="text" id="Marca"></label><br><br>
+        <label>Modelo: <input type="text" id="Modelo"></label><br><br>
+        <label>Motor: <input type="text" id="Motor"></label><br><br>
+        <button onclick="saveObject()">Guardar</button>
+        <button onclick="clearForm()">Limpiar</button>
+        <button onclick="updateObject()">Buscar</button>
+    </div>
+    <br>
+    <table style='border: 1px solid'>
+        <thead>
+            <tr>
+                <td>Id</td>
+                <td>Marca</td>
+                <td>Modelo</td>
+                <td>Motor</td>
+                <td>Acciones</td>
+                <td></td>
+            </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+    </table>
+</body>
+
+</html>
